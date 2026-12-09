@@ -121,9 +121,9 @@ async function api(datos){
   return r.json();
 }
 async function registrar(codigo,manual){
-  if(ocupado) return; ocupado=true; $('instr').textContent='Registrando…';
+  if(ocupado) return; const t0 = performance.now(); ocupado=true; $('instr').textContent='Registrando…';
   try{
-    const r = await api({accion:'scan',codigo:codigo,tareas:tareas,manual:!!manual,pin:pin});
+    const r = await api({accion:'scan',codigo:codigo,tareas:tareas,manual:!!manual,pin:pin}); r.total = Math.round(performance.now() - t0);
     r.ok ? mostrar(r) : mostrarError(r.mensaje);
   }catch(e){ mostrarError('Sin conexión. Intenta de nuevo en unos segundos.'); }
 }
@@ -147,8 +147,9 @@ function mostrar(r){
   b.className='badge '+(tar?'Tareas':r.tipo);
   $('nota').textContent = r.repetido ? 'Tu registro de hace un momento ya quedó guardado. No necesitas escanear otra vez.' : '';
   pantalla(r.cumple?'sol':'',r.cumple?7500:5000);
-  beep(r.repetido?300:880);
+    beep(r.repetido?300:880);
   if(r.cumple && typeof confetti==='function'){ confetti({particleCount:140,spread:90,origin:{y:.6}}); }
+  if (r.ms !== undefined) $('nota').textContent += ' [servidor ' + r.ms + ' ms / total ' + r.total + ' ms]';
 }
 function mostrarError(msg){
   $('ico').textContent='⚠️'; $('ban').classList.add('hide'); $('saludo').textContent=msg;
