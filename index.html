@@ -154,7 +154,7 @@ function mostrar(r){
   $('nota').textContent = r.repetido ? 'Tu registro de hace un momento ya quedó guardado. No necesitas escanear otra vez.' : '';
   pantalla(r.cumple?'sol':'',r.cumple?7500:5000);
     beep(r.repetido?300:880);
-  if(r.cumple && typeof confetti==='function'){ confetti({particleCount:140,spread:90,origin:{y:.6}}); }
+   if(r.cumple && !r.repetido && typeof confetti==='function'){ confetti({particleCount:140,spread:90,origin:{y:.6}}); }
  
 }
 function mostrarError(msg){
