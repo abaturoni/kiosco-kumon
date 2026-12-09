@@ -75,7 +75,8 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbw2Rqg6zpY_2lwCRq0Secr3
 const TOKEN   = 'kumon-8fJ5xg72HRt9ApB4'; // el mismo que en Kiosco.gs
 // ============================
 const $ = id => document.getElementById(id);
-const sc = $('sc');
+const sc = $('sc'); setInterval(()=>{ fetch(API_URL,{mode:'no-cors'}).catch(()=>{}); },240000);
+fetch(API_URL,{mode:'no-cors'}).catch(()=>{});
 let tareas = false, ocupado = false, timer = null, qr = null, pin = '', ultimoCam = {c:'', t:0}, bufT = null;
 
 function iniciar(){ $('inicio').classList.add('hide'); $('espera').classList.remove('hide'); sc.focus(); }
