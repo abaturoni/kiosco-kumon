@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Kiosco Kumon</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--azul:#12388f;--cielo:#e8f0fc;--tinta:#16233f;--ok:#157347;--sal:#6b3fa0;--tar:#b26a00;--err:#b3261e;--sol:#fff3c4}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none}
+html,body{height:100%;margin:0}
+body{font-family:ui-rounded,"Avenir Next","Segoe UI",system-ui,sans-serif;background:var(--cielo);color:var(--tinta);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.card{background:#fff;border-radius:28px;padding:44px 36px;width:90%;max-width:680px;text-align:center;box-shadow:0 18px 40px rgba(18,56,143,.12)}
+.card.sol{background:var(--sol);outline:5px solid #f2b300}
+h1{font-size:2.5rem;margin:.2em 0;color:var(--azul)} p{font-size:1.3rem;margin:.5em 0}
+.big{font-size:4.5rem;line-height:1}
+button{font:inherit;cursor:pointer;border-radius:14px;border:2px solid var(--azul);background:#fff;color:var(--azul);padding:14px 26px;font-weight:700;font-size:1.1rem;margin:8px 4px}
+button.on{background:var(--azul);color:#fff}
+.badge{display:inline-block;padding:10px 26px;border-radius:40px;font-size:1.4rem;font-weight:700;margin-top:12px}
+.Entrada{background:#d8f3e3;color:var(--ok)} .Salida{background:#ece1f7;color:var(--sal)} .Tareas{background:#fdebc8;color:var(--tar)}
+.err h1{color:var(--err)}
+#cam{width:100%;max-width:420px;margin:10px auto;border-radius:16px;overflow:hidden;display:none}
+#sc{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0}
+#staffBtn{position:fixed;right:10px;bottom:10px;border:0;background:transparent;opacity:.35;font-size:1.4rem}
+#staff{position:fixed;inset:0;background:rgba(22,35,63,.55);display:none;align-items:center;justify-content:center}
+#staff .card{max-width:520px;padding:28px;-webkit-user-select:text;user-select:text}
+input.t{font:inherit;font-size:1.2rem;padding:12px;border:2px solid #b8c6e4;border-radius:12px;width:100%;margin:6px 0}
+.res{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:10px 4px;border-bottom:1px solid #e1e8f5;font-size:1.1rem}
+.res button{padding:8px 16px;margin:0} .hide{display:none!important} .peq{font-size:.95rem;color:#5a6a8a}
+@media(max-width:560px){h1{font-size:1.9rem}.card{padding:28px 20px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<input id="sc" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false">
+
+<div id="inicio" class="card">
+  <div class="big">👋</div><h1>Bienvenido a Kumon</h1>
+  <button class="on" onclick="iniciar()">Toca para iniciar</button>
+</div>
+
+<div id="espera" class="card hide">
+  <div class="big">📚</div>
+  <h1>¡Bienvenido a Kumon!</h1>
+  <p id="instr">Acerca tu código al lector</p>
+  <div id="cam"></div>
+  <button id="bTar" onclick="alternarTareas()">Solo vengo por tareas</button>
+  <button id="bCam" onclick="alternarCamara()">Usar cámara</button>
+</div>
+
+<div id="resultado" class="card hide">
+  <div id="ico" class="big">👋</div>
+  <div id="ban" class="hide" style="font-size:1.8rem;font-weight:800;color:#a86a00">🎂 ¡Feliz semana de cumpleaños! 🎈</div>
+  <h1 id="saludo"></h1>
+  <div id="badge" class="badge"></div>
+  <p id="nota" class="peq"></p>
+</div>
+
+<button id="staffBtn" onclick="abrirStaff()" aria-label="Staff">⚙️</button>
+<div id="staff"><div class="card">
+  <h1 style="font-size:1.7rem">Registro manual</h1>
+  <div id="sPin"><input id="pin" class="t" type="password" inputmode="numeric" placeholder="PIN de staff">
+    <button class="on" onclick="entrarStaff()">Entrar</button></div>
+  <div id="sBus" class="hide"><input id="q" class="t" placeholder="Nombre o ID" oninput="buscar()">
+    <div id="lista"></div>
+    <p class="peq" id="sMsg"></p></div>
+  <button onclick="cerrarStaff()">Cerrar</button>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+// ====== CONFIGURA ESTO ======
+const API_URL = 'https://script.google.com/macros/s/AKfycbw2Rqg6zpY_2lwCRq0Secr39JcnZBZTCAUFtrFKg22cC4m9AefzKqb3Mi57lZER_s1x/exec';
+const TOKEN   = 'kumon-8fJ5xg72HRt9ApB4'; // el mismo que en Kiosco.gs
+// ============================
+const $ = id => document.getElementById(id);
+const sc = $('sc');
+let tareas = false, ocupado = false, timer = null, qr = null, pin = '', ultimoCam = {c:'', t:0}, bufT = null;
+
+function iniciar(){ $('inicio').classList.add('hide'); $('espera').classList.remove('hide'); sc.focus(); }
+setInterval(()=>{ if(!ocupado && $('staff').style.display!=='flex' && document.activeElement!==sc && !$('inicio').offsetParent) sc.focus(); },700);
+document.body.addEventListener('click',e=>{ if(!e.target.closest('#staff')) sc.focus(); });
+
+// ---- Pistola (teclado): Enter al final, o pausa de 400 ms si no manda Enter ----
+sc.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){ e.preventDefault(); enviarBuffer(); }
+});
+sc.addEventListener('input',()=>{ clearTimeout(bufT); bufT=setTimeout(()=>{ if(sc.value.length>=4) enviarBuffer(); },400); });
+function enviarBuffer(){ clearTimeout(bufT); const c=sc.value.trim(); sc.value=''; if(c) registrar(c); }
+
+// ---- Modo tareas ----
+function alternarTareas(){
+  tareas=!tareas; $('bTar').classList.toggle('on',tareas);
+  $('bTar').textContent = tareas ? 'Modo tareas: escanea ahora' : 'Solo vengo por tareas';
+  $('instr').textContent = tareas ? 'Escanea tu código para registrar tus tareas' : 'Acerca tu código al lector';
+}
+
+// ---- Cámara ----
+async function alternarCamara(){
+  if(qr){ await detenerCamara(); return; }
+  $('cam').style.display='block'; $('bCam').classList.add('on'); $('bCam').textContent='Apagar cámara';
+  try{
+    qr = new Html5Qrcode('cam');
+    await qr.start({facingMode:'environment'},{fps:10,qrbox:240},txt=>{
+      const t=Date.now(); if(txt===ultimoCam.c && t-ultimoCam.t<5000) return;
+      ultimoCam={c:txt,t:t}; if(!ocupado) registrar(txt);
+    });
+  }catch(e){ await detenerCamara(); mostrarError('No se pudo abrir la cámara. Revisa el permiso en Ajustes.'); }
+}
+async function detenerCamara(){
+  try{ if(qr){ await qr.stop(); qr.clear(); } }catch(e){}
+  qr=null; $('cam').style.display='none'; $('bCam').classList.remove('on'); $('bCam').textContent='Usar cámara';
+}
+
+// ---- API ----
+async function api(datos){
+  const r = await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify(Object.assign({token:TOKEN},datos))});
+  return r.json();
+}
+async function registrar(codigo,manual){
+  if(ocupado) return; ocupado=true; $('instr').textContent='Registrando…';
+  try{
+    const r = await api({accion:'scan',codigo:codigo,tareas:tareas,manual:!!manual,pin:pin});
+    r.ok ? mostrar(r) : mostrarError(r.mensaje);
+  }catch(e){ mostrarError('Sin conexión. Intenta de nuevo en unos segundos.'); }
+}
+
+// ---- Pantallas de resultado ----
+function pantalla(clase,ms){
+  $('espera').classList.add('hide'); $('resultado').classList.remove('hide');
+  $('resultado').className='card '+clase; clearTimeout(timer); timer=setTimeout(volver,ms);
+}
+function volver(){
+  clearTimeout(timer); ocupado=false; if(tareas) alternarTareas();
+  $('resultado').classList.add('hide'); $('espera').classList.remove('hide');
+  $('instr').textContent='Acerca tu código al lector'; sc.value=''; sc.focus();
+}
+function mostrar(r){
+  const salida=r.tipo==='Salida', tar=r.tipo==='Pasó por Tareas';
+  $('ico').textContent = r.cumple ? '🎈🎂🎁' : salida ? '🌟' : tar ? '📚' : '👋';
+  $('ban').classList.toggle('hide',!r.cumple);
+  $('saludo').textContent = r.repetido ? 'Ya estás registrado, '+r.nombre : (salida?'¡Hasta luego, ':'¡Hola, ')+r.nombre+'!';
+  const b=$('badge'); b.textContent=r.tipo+' • '+r.hora;
+  b.className='badge '+(tar?'Tareas':r.tipo);
+  $('nota').textContent = r.repetido ? 'Tu registro de hace un momento ya quedó guardado. No necesitas escanear otra vez.' : '';
+  pantalla(r.cumple?'sol':'',r.cumple?7500:5000);
+  beep(r.repetido?300:880);
+  if(r.cumple && typeof confetti==='function'){ confetti({particleCount:140,spread:90,origin:{y:.6}}); }
+}
+function mostrarError(msg){
+  $('ico').textContent='⚠️'; $('ban').classList.add('hide'); $('saludo').textContent=msg;
+  $('badge').className='hide'; $('nota').textContent='Si el problema sigue, avisa a tu guía.';
+  pantalla('err',4500); beep(200);
+}
+function beep(f){ try{ const a=new (window.AudioContext||window.webkitAudioContext)(), o=a.createOscillator(), g=a.createGain();
+  o.frequency.value=f; g.gain.value=.08; o.connect(g); g.connect(a.destination); o.start(); setTimeout(()=>{o.stop();a.close();},160);}catch(e){} }
+
+// ---- Staff ----
+function abrirStaff(){ $('staff').style.display='flex'; if(!pin){ $('sPin').classList.remove('hide'); $('sBus').classList.add('hide'); $('pin').focus(); } else { $('sBus').classList.remove('hide'); $('q').focus(); } }
+function cerrarStaff(){ $('staff').style.display='none'; $('q').value=''; $('lista').innerHTML=''; sc.focus(); }
+async function entrarStaff(){
+  const p=$('pin').value; $('pin').value='';
+  try{ const r=await api({accion:'buscar',pin:p,q:'zz'}); if(!r.ok){ $('sMsg').textContent=r.mensaje; return; }
+    pin=p; $('sPin').classList.add('hide'); $('sBus').classList.remove('hide'); $('q').focus(); }
+  catch(e){ alert('Sin conexión'); }
+}
+let bt=null;
+function buscar(){ clearTimeout(bt); bt=setTimeout(async()=>{
+  const r=await api({accion:'buscar',pin:pin,q:$('q').value}); $('lista').innerHTML='';
+  (r.lista||[]).forEach(a=>{ const d=document.createElement('div'); d.className='res';
+    d.innerHTML='<span></span><button class="on">Registrar</button>'; d.firstChild.textContent=a.nombre+' ('+a.id+')'+(a.status==='inactivo'?' · inactivo':'');
+    d.lastChild.onclick=()=>{ cerrarStaff(); registrar(a.id,true); }; $('lista').appendChild(d); });
+},300); }
+</script>
+</body>
+</html>
