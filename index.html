@@ -155,7 +155,7 @@ function mostrar(r){
   pantalla(r.cumple?'sol':'',r.cumple?7500:5000);
     beep(r.repetido?300:880);
   if(r.cumple && typeof confetti==='function'){ confetti({particleCount:140,spread:90,origin:{y:.6}}); }
-  if (r.ms !== undefined) $('nota').textContent += ' [servidor ' + r.ms + ' ms / total ' + r.total + ' ms]';
+ 
 }
 function mostrarError(msg){
   $('ico').textContent='⚠️'; $('ban').classList.add('hide'); $('saludo').textContent=msg;
