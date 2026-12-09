@@ -87,7 +87,7 @@ document.body.addEventListener('click',e=>{ if(!e.target.closest('#staff')) sc.f
 sc.addEventListener('keydown',e=>{
   if(e.key==='Enter'){ e.preventDefault(); enviarBuffer(); }
 });
-sc.addEventListener('input',()=>{ clearTimeout(bufT); bufT=setTimeout(()=>{ if(sc.value.length>=4) enviarBuffer(); },400); });
+sc.addEventListener('input',()=>{ clearTimeout(bufT); bufT=setTimeout(()=>{ if(sc.value.length>=4) enviarBuffer(); },150); });
 function enviarBuffer(){ clearTimeout(bufT); const c=sc.value.trim(); sc.value=''; if(c) registrar(c); }
 
 // ---- Modo tareas ----
