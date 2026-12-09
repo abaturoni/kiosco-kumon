@@ -78,6 +78,7 @@ const $ = id => document.getElementById(id);
 const sc = $('sc'); setInterval(()=>{ fetch(API_URL,{mode:'no-cors'}).catch(()=>{}); },240000);
 fetch(API_URL,{mode:'no-cors'}).catch(()=>{});
 let tareas = false, ocupado = false, timer = null, qr = null, pin = '', ultimoCam = {c:'', t:0}, bufT = null;
+  let enVuelo = false; const cola = [];
 
 function iniciar(){ $('inicio').classList.add('hide'); $('espera').classList.remove('hide'); sc.focus(); }
 setInterval(()=>{ if(!ocupado && $('staff').style.display!=='flex' && document.activeElement!==sc && !$('inicio').offsetParent) sc.focus(); },700);
@@ -121,13 +122,18 @@ async function api(datos){
   return r.json();
 }
 async function registrar(codigo,manual){
-  if(ocupado) return; const t0 = performance.now(); ocupado=true; $('instr').textContent='Registrando…';
+  if(enVuelo){ cola.push([codigo,manual]); return; }
+  enVuelo=true; ocupado=true; mostrarLeido();
   try{
-    const r = await api({accion:'scan',codigo:codigo,tareas:tareas,manual:!!manual,pin:pin}); r.total = Math.round(performance.now() - t0);
+    const r = await api({accion:'scan',codigo:codigo,tareas:tareas,manual:!!manual,pin:pin});
     r.ok ? mostrar(r) : mostrarError(r.mensaje);
   }catch(e){ mostrarError('Sin conexión. Intenta de nuevo en unos segundos.'); }
+  finally{ enVuelo=false; if(cola.length){ const s=cola.shift(); registrar(s[0],s[1]); } }
 }
-
+function mostrarLeido(){
+  $('ico').textContent='✅'; $('ban').classList.add('hide'); $('saludo').textContent='Leído, un momento…';
+  $('badge').className='hide'; $('nota').textContent=''; pantalla('',15000);
+}
 // ---- Pantallas de resultado ----
 function pantalla(clase,ms){
   $('espera').classList.add('hide'); $('resultado').classList.remove('hide');
